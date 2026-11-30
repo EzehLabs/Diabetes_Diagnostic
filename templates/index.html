@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fff8df">
+    <title>GlycoGuide — Diabetes Risk Estimator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="GlycoGuide home">
+        <span class="brand-mark" aria-hidden="true">g</span>
+        <span>glycoguide</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a>
+        <a href="#health-check">Health check</a>
+        <a class="nav-cta" href="#health-check">Get started <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> A little more clarity, one step at a time</span>
+          <h1>Understand your health.<br><span>Take your next step.</span></h1>
+          <p>Explore a machine-learning estimate related to diabetes and get clear, supportive guidance for a conversation with your healthcare team.</p>
+          <a class="button button-dark" href="#health-check">Start your check <span aria-hidden="true">↓</span></a>
+          <div class="privacy-note"><span aria-hidden="true">✦</span> Your answers are processed for this estimate and aren't saved.</div>
+        </div>
+        <div class="hero-art" aria-label="Illustration of a health check dashboard">
+          <div class="sun-disc"></div>
+          <div class="hero-card card-back">
+            <span class="mini-label">YOUR WELLBEING</span>
+            <div class="sparkline"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <span class="trend-caption">Small steps count</span>
+          </div>
+          <div class="hero-card card-front">
+            <div class="card-top"><span class="card-icon">✳</span><span class="mini-label">A HEALTHIER YOU</span><span class="menu-dots">•••</span></div>
+            <div class="orbit-wrap"><div class="orbit"><img class="heart-illustration" src="{{ url_for('static', filename='heart.png') }}" alt="Heart with a heartbeat line"></div><span class="orbit-dot"></span></div>
+            <div class="card-bottom"><span>Know your numbers</span><span class="arrow-circle">↗</span></div>
+          </div>
+          <div class="floating-note"><span class="note-icon">✓</span><span><b>One step at a time</b><small>Support, not judgement</small></span></div>
+          <div class="tiny-spark spark-one">✳</div>
+          <div class="tiny-spark spark-two">✦</div>
+        </div>
+      </section>
+
+      <section class="trust-strip" id="how-it-works">
+        <div><span class="strip-number">01</span><span><b>Answer a few questions</b><small>About health and everyday habits</small></span></div>
+        <span class="strip-divider"></span>
+        <div><span class="strip-number">02</span><span><b>See a model estimate</b><small>With a plain-language explanation</small></span></div>
+        <span class="strip-divider"></span>
+        <div><span class="strip-number">03</span><span><b>Choose a next step</b><small>Bring useful questions to your clinician</small></span></div>
+      </section>
+
+      <section class="check-section" id="health-check">
+        <div class="section-heading">
+          <span class="eyebrow">YOUR PERSONAL HEALTH CHECK</span>
+          <h2>Let's start with <span>you.</span></h2>
+          <p>Answer every question to see the estimate. Use the closest answer if you're unsure.</p>
+        </div>
+
+        {% if error %}
+          <div class="alert" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if result %}
+          <section class="result-panel" aria-live="polite">
+            <div class="result-summary">
+              <div>
+                <span class="eyebrow">YOUR MODEL OUTPUT</span>
+                <h3>{{ "%.0f"|format(result.score * 100) }}<small>%</small></h3>
+                <p>Raw score for the model's positive class. It is not a validated estimate of your actual chance or a measure of certainty.</p>
+              </div>
+              <div class="result-ring" style="--score: {{ result.score * 100 }}%">
+                <span>model<br>score</span>
+              </div>
+            </div>
+            <div class="result-details">
+              <div class="explanation">
+                <h4>Your local explanation</h4>
+                <p>These are one-at-a-time changes to the score when a response is replaced by a reference value. They are not causes, and the changes do not add up.</p>
+                <ul class="impact-list">
+                  {% for item in result.impacts %}
+                    <li>
+                      <span>{{ item.label }}</span>
+                      <b class="{% if item.impact > 0 %}impact-up{% elif item.impact < 0 %}impact-down{% endif %}">
+                        {% if item.impact > 0 %}+{% endif %}{{ "%.1f"|format(item.impact * 100) }} pp
+                      </b>
+                    </li>
+                  {% else %}
+                    <li>No one-at-a-time change moved the model output enough to show here.</li>
+                  {% endfor %}
+                </ul>
+                <div class="driver-block">
+                  <h5>Most-used features in the model</h5>
+                  <p>Overall split importance across the model's trees. This is not a personal effect or a cause.</p>
+                  <ul class="driver-list">
+                    {% for item in result.drivers %}
+                      <li>
+                        <span class="driver-label">{{ item.label }}</span>
+                        <span class="driver-meter"><i style="width: {{ item.importance * 100 }}%"></i></span>
+                        <b>{{ "%.1f"|format(item.importance * 100) }}%</b>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              </div>
+              <div class="suggestions">
+                <h4>Gentle next steps</h4>
+                <ul>
+                  {% for suggestion in suggestions %}
+                    <li><span class="checkmark">✓</span>{{ suggestion }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+            <p class="medical-note"><b>Please remember:</b> This tool is for education only and is not medical advice, diagnosis, or a substitute for professional care. The model score may not reflect your actual risk. Do not start, stop, or change medication based on this result.</p>
+          </section>
+        {% endif %}
+
+        <form action="{{ url_for('estimate') }}" method="post" class="health-form">
+          {% for group in groups %}
+            <fieldset class="form-group">
+              <legend>{{ group.title }}</legend>
+              <p class="group-description">{{ group.description }}</p>
+              <div class="field-grid">
+                {% for field in group.fields %}
+                  <div class="field {% if field.kind == 'binary' %}field-wide{% endif %}">
+                    <label for="{{ field.name }}">{{ field.label }}</label>
+                    {% if field.kind == 'binary' %}
+                      <div class="binary-options" role="group" aria-label="{{ field.label }}">
+                        <label class="choice">
+                          <input type="radio" name="{{ field.name }}" value="1" required {% if form_values and form_values.get(field.name) == '1' %}checked{% endif %}>
+                          <span>Yes</span>
+                        </label>
+                        <label class="choice">
+                          <input type="radio" name="{{ field.name }}" value="0" required {% if form_values and form_values.get(field.name) == '0' %}checked{% endif %}>
+                          <span>No</span>
+                        </label>
+                      </div>
+                    {% elif field.kind == 'select' %}
+                      <select id="{{ field.name }}" name="{{ field.name }}" required>
+                        <option value="" disabled {% if not form_values or not form_values.get(field.name) %}selected{% endif %}>Choose an answer</option>
+                        {% for value, label in field.options %}
+                          <option value="{{ value }}" {% if form_values and form_values.get(field.name) == value|string %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                      </select>
+                    {% else %}
+                      <div class="input-with-suffix">
+                        <input id="{{ field.name }}" name="{{ field.name }}" type="number" min="{{ field.min }}" max="{{ field.max }}" step="{{ field.step }}" inputmode="numeric" required value="{{ form_values.get(field.name, '') if form_values else '' }}">
+                        {% if field.name == 'BMI' %}<span>BMI</span>{% endif %}
+                      </div>
+                    {% endif %}
+                    {% if field.hint %}<small class="field-hint">{{ field.hint }}</small>{% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            </fieldset>
+          {% endfor %}
+          <div class="form-submit">
+            <p>All questions are required because they match the model's input fields. You can leave this page without saving your answers.</p>
+            <button type="submit" class="button button-dark">See my estimate <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+      </section>
+
+      <section class="bottom-callout">
+        <div class="callout-decoration" aria-hidden="true">✳</div>
+        <div>
+          <span class="eyebrow">BETTER QUESTIONS. BETTER CONVERSATIONS.</span>
+          <h2>Your health is more than a number.</h2>
+          <p>Use this as a starting point. Your care team can help you understand what matters for your individual health.</p>
+        </div>
+        <a class="button button-light" href="#health-check">Back to check <span aria-hidden="true">↑</span></a>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">g</span><span>glycoguide</span></a>
+      <p>Educational screening support · Not a medical device or diagnosis</p>
+      <a href="#how-it-works">How it works</a>
+    </footer>
+  </body>
+</html>
